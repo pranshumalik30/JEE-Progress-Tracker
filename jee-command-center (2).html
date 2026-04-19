@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JEE Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg-primary: #000000;
+  --bg-secondary: #080f1a;
+  --bg-card: #050d18;
+  --bg-glass: rgba(5,18,38,0.85);
+  --text-primary: #e8f4ff;
+  --text-secondary: #7ab8f5;
+  --text-muted: #2e5a8a;
+  --cyan: #38bdf8;
+  --cyan-dim: rgba(56,189,248,0.15);
+  --cyan-border: rgba(56,189,248,0.45);
+  --emerald: #00e5ff;
+  --emerald-dim: rgba(0,229,255,0.12);
+  --emerald-border: rgba(0,229,255,0.4);
+  --violet: #60a5fa;
+  --violet-dim: rgba(96,165,250,0.15);
+  --violet-border: rgba(96,165,250,0.45);
+  --amber: #facc15;
+  --red: #ff6b6b;
+  --border: rgba(56,189,248,0.1);
+  --sidebar-w: 220px;
+  --radius: 10px;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'Space Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(56,189,248,0.12) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(96,165,250,0.10) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(0,100,200,0.05) 0%, transparent 70%);
+}
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: #000; }
+::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(56,189,248,0.6); }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: #020b16;
+  border-right: 1px solid rgba(56,189,248,0.15);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  position: relative;
+  z-index: 10;
+  box-shadow: 4px 0 24px rgba(56,189,248,0.06);
+}
+.sidebar-logo {
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo .logo-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.sidebar-logo h1 {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+  background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 60%, #00e5ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(56,189,248,0.5));
+}
+.sidebar-nav { flex: 1; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  color: var(--text-secondary); letter-spacing: 0.5px;
+  transition: all 0.15s ease; border: 1px solid transparent;
+  position: relative; overflow: hidden;
+}
+.nav-item:hover { color: var(--text-primary); background: rgba(248,250,252,0.04); }
+.nav-item.active {
+  color: var(--text-primary); background: rgba(56,189,248,0.12);
+  border-color: rgba(56,189,248,0.5);
+  text-shadow: 0 0 12px rgba(56,189,248,0.6);
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 20%; height: 60%;
+  width: 2px; background: var(--cyan); border-radius: 0 2px 2px 0;
+}
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-bottom { padding: 12px 8px; border-top: 1px solid var(--border); }
+
+/* ── COUNTDOWN WIDGET IN SIDEBAR ── */
+.countdown-widget {
+  background: linear-gradient(135deg, rgba(56,189,248,0.1), rgba(96,165,250,0.08));
+  border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 12px;
+  box-shadow: inset 0 0 20px rgba(56,189,248,0.04);
+}
+.countdown-widget .cd-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.countdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cd-unit { text-align: center; }
+.cd-num { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: #38bdf8; line-height: 1; text-shadow: 0 0 14px rgba(56,189,248,0.8); }
+.cd-unit-label { font-family: var(--font-mono); font-size: 8px; color: var(--text-muted); letter-spacing: 1px; }
+
+/* ── MAIN AREA ── */
+#main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar {
+  height: 52px; min-height: 52px;
+  background: #020b16;
+  border-bottom: 1px solid rgba(56,189,248,0.15);
+  display: flex; align-items: center; gap: 12px; padding: 0 20px;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.6);
+}
+.topbar-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; flex: 1; }
+#global-search {
+  background: #020c1a; border: 1px solid rgba(56,189,248,0.2);
+  color: #e8f4ff; font-family: var(--font-mono); font-size: 11px;
+  padding: 6px 12px; border-radius: 20px; width: 220px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#global-search:focus { border-color: rgba(56,189,248,0.7); box-shadow: 0 0 12px rgba(56,189,248,0.2); }
+#global-search::placeholder { color: #1e4a6e; }
+.search-results {
+  position: absolute; top: 52px; right: 20px;
+  background: #020c1a; border: 1px solid rgba(56,189,248,0.25);
+  border-radius: var(--radius); width: 280px; z-index: 100;
+  max-height: 300px; overflow-y: auto; display: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.8), 0 0 24px rgba(56,189,248,0.1);
+}
+.search-result-item {
+  padding: 8px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+  font-family: var(--font-mono); font-size: 10px; transition: background 0.1s;
+}
+.search-result-item:hover { background: rgba(248,250,252,0.04); }
+.search-result-item .sri-sub { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+#content { flex: 1; overflow-y: auto; padding: 24px; }
+.section-title {
+  font-family: var(--font-head); font-size: 20px; font-weight: 800;
+  margin-bottom: 18px; display: flex; align-items: center; gap: 10px;
+  color: #e8f4ff; text-shadow: 0 0 20px rgba(56,189,248,0.3);
+}
+.card-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; color: #c8e6ff; }
+
+/* ── PANELS ── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── CARDS ── */
+.card {
+  background: #020c1a;
+  border: 1px solid rgba(56,189,248,0.13);
+  border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(56,189,248,0.06);
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.card-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; }
+.section-title {
+  font-family: var(--font-head); font-size: 20px; font-weight: 800;
+  margin-bottom: 18px; display: flex; align-items: center; gap: 10px;
+}
+
+/* ── DASHBOARD ── */
+.dash-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card {
+  background: #020c1a; border: 1px solid rgba(56,189,248,0.12);
+  border-radius: var(--radius); padding: 16px; position: relative; overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.6);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { border-color: rgba(56,189,248,0.3); box-shadow: 0 4px 32px rgba(56,189,248,0.08); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.phy::before { background: var(--cyan); }
+.stat-card.chem::before { background: var(--emerald); }
+.stat-card.math::before { background: var(--violet); }
+.stat-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.stat-value { font-family: var(--font-head); font-size: 32px; font-weight: 800; line-height: 1; }
+.stat-value.cyan { color: #38bdf8; text-shadow: 0 0 20px rgba(56,189,248,0.8), 0 0 40px rgba(56,189,248,0.4); }
+.stat-value.emerald { color: #00e5ff; text-shadow: 0 0 20px rgba(0,229,255,0.8), 0 0 40px rgba(0,229,255,0.4); }
+.stat-value.violet { color: #60a5fa; text-shadow: 0 0 20px rgba(96,165,250,0.8), 0 0 40px rgba(96,165,250,0.4); }
+.stat-sub { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); margin-top: 4px; }
+.progress-bar { height: 3px; background: rgba(56,189,248,0.08); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.dash-charts { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+.chart-container { position: relative; }
+canvas { max-width: 100%; }
+
+/* ── SYLLABUS ── */
+.subject-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.sub-tab {
+  padding: 8px 18px; border-radius: 20px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+  border: 1px solid rgba(56,189,248,0.15); color: #4a8abf;
+  transition: all 0.15s; letter-spacing: 1px;
+}
+.sub-tab:hover { color: #7ab8f5; border-color: rgba(56,189,248,0.3); }
+.sub-tab.phy.active { background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.6); color: #38bdf8; box-shadow: 0 0 14px rgba(56,189,248,0.2); text-shadow: 0 0 8px rgba(56,189,248,0.5); }
+.sub-tab.chem.active { background: rgba(0,229,255,0.12); border-color: rgba(0,229,255,0.55); color: #00e5ff; box-shadow: 0 0 14px rgba(0,229,255,0.2); text-shadow: 0 0 8px rgba(0,229,255,0.5); }
+.sub-tab.math.active { background: rgba(96,165,250,0.15); border-color: rgba(96,165,250,0.55); color: #60a5fa; box-shadow: 0 0 14px rgba(96,165,250,0.2); text-shadow: 0 0 8px rgba(96,165,250,0.4); }
+.chapter-row {
+  display: grid;
+  grid-template-columns: 1fr 120px 80px 80px 90px;
+  gap: 8px; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid rgba(56,189,248,0.07);
+  transition: background 0.1s;
+}
+.chapter-row:hover { background: rgba(56,189,248,0.04); }
+.chapter-row.header {
+  font-family: var(--font-mono); font-size: 9px; color: #2e5a8a;
+  letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 14px;
+  background: rgba(56,189,248,0.03);
+}
+.ch-name { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); }
+.status-sel {
+  background: #020c1a; border: 1px solid rgba(56,189,248,0.2);
+  color: #7ab8f5; font-family: var(--font-mono); font-size: 9px;
+  padding: 4px 6px; border-radius: 6px; outline: none; cursor: pointer; width: 100%;
+}
+.status-sel.mastered { border-color: rgba(0,229,255,0.5); color: #00e5ff; }
+.status-sel.inprogress { border-color: rgba(250,204,21,0.4); color: var(--amber); }
+.chk-wrap { display: flex; justify-content: center; gap: 6px; }
+.chk-label { display: flex; align-items: center; gap: 4px; cursor: pointer; font-size: 9px; color: var(--text-muted); }
+.chk-label input[type=checkbox] { accent-color: var(--cyan); width: 13px; height: 13px; }
+.stars { display: flex; gap: 2px; justify-content: center; }
+.star { cursor: pointer; font-size: 14px; color: var(--text-muted); transition: color 0.1s; }
+.star.on { color: var(--amber); }
+.readiness-score {
+  font-family: var(--font-head); font-size: 11px; font-weight: 700;
+  text-align: center; padding: 3px 8px; border-radius: 4px;
+}
+.rs-high { background: rgba(0,229,255,0.15); color: #00e5ff; text-shadow: 0 0 8px rgba(0,229,255,0.5); }
+.rs-mid { background: rgba(250,204,21,0.15); color: #facc15; }
+.rs-low { background: rgba(255,107,107,0.15); color: #ff6b6b; }
+.subject-readiness {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; background: #020c1a;
+  border-radius: 8px; margin-bottom: 14px; border: 1px solid rgba(56,189,248,0.18);
+  box-shadow: inset 0 0 20px rgba(56,189,248,0.03);
+}
+.sr-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); letter-spacing: 1px; }
+.sr-score { font-family: var(--font-head); font-size: 20px; font-weight: 800; }
+
+/* ── TESTS ── */
+.test-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; }
+.form-input {
+  background: #020c1a; border: 1px solid rgba(56,189,248,0.2);
+  color: #e8f4ff; font-family: var(--font-mono); font-size: 12px;
+  padding: 8px 12px; border-radius: 8px; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus { border-color: rgba(56,189,248,0.7); box-shadow: 0 0 0 3px rgba(56,189,248,0.1), 0 0 16px rgba(56,189,248,0.15); }
+.form-input::placeholder { color: #1e4a6e; }
+.btn {
+  padding: 10px 20px; border-radius: 8px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  border: 1px solid; transition: all 0.15s; letter-spacing: 1px;
+}
+.btn-primary { background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.6); color: #38bdf8; text-shadow: 0 0 8px rgba(56,189,248,0.5); }
+.btn-primary:hover { background: rgba(56,189,248,0.25); box-shadow: 0 0 18px rgba(56,189,248,0.3); }
+.btn-danger { background: rgba(255,107,107,0.12); border-color: rgba(255,107,107,0.5); color: #ff6b6b; }
+.btn-danger:hover { background: rgba(255,107,107,0.22); box-shadow: 0 0 14px rgba(255,107,107,0.2); }
+.btn-violet { background: rgba(96,165,250,0.15); border-color: rgba(96,165,250,0.5); color: #60a5fa; text-shadow: 0 0 8px rgba(96,165,250,0.4); }
+.btn-violet:hover { background: rgba(96,165,250,0.25); box-shadow: 0 0 18px rgba(96,165,250,0.25); }
+.btn-emerald { background: rgba(0,229,255,0.12); border-color: rgba(0,229,255,0.5); color: #00e5ff; text-shadow: 0 0 8px rgba(0,229,255,0.4); }
+.btn-emerald:hover { background: rgba(0,229,255,0.22); box-shadow: 0 0 18px rgba(0,229,255,0.25); }
+.error-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.error-card { background: #020c1a; border-radius: 8px; padding: 12px; text-align: center; border: 1px solid rgba(56,189,248,0.12); }
+.error-num { font-family: var(--font-head); font-size: 28px; font-weight: 800; }
+.error-num.red { color: #ff6b6b; text-shadow: 0 0 16px rgba(255,107,107,0.6); }
+.error-num.amber { color: #facc15; text-shadow: 0 0 16px rgba(250,204,21,0.5); }
+.error-num.violet { color: #60a5fa; text-shadow: 0 0 16px rgba(96,165,250,0.5); }
+.test-log-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 10px; }
+.test-log-table th { padding: 8px 12px; text-align: left; color: #2e5a8a; font-size: 9px; letter-spacing: 1px; border-bottom: 1px solid rgba(56,189,248,0.1); }
+.test-log-table td { padding: 10px 12px; border-bottom: 1px solid rgba(56,189,248,0.06); color: #7ab8f5; }
+.test-log-table tr:hover td { color: #e8f4ff; background: rgba(56,189,248,0.04); }
+.score-badge { font-family: var(--font-head); font-weight: 700; font-size: 12px; color: #38bdf8; text-shadow: 0 0 8px rgba(56,189,248,0.6); }
+
+/* ── ANALYTICS ── */
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* ── PRODUCTIVITY ── */
+.productivity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pomodoro-wrap { text-align: center; }
+.pomodoro-display {
+  font-family: var(--font-head); font-size: 64px; font-weight: 800; line-height: 1;
+  color: #38bdf8; text-shadow: 0 0 30px rgba(56,189,248,0.9), 0 0 60px rgba(56,189,248,0.5), 0 0 90px rgba(56,189,248,0.2);
+  margin: 16px 0; letter-spacing: -2px;
+}
+.pomodoro-mode { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+.pomodoro-btns { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+.pomo-ring {
+  width: 180px; height: 180px; position: relative; margin: 0 auto;
+}
+.pomo-ring svg { transform: rotate(-90deg); }
+.pomo-ring-track { fill: none; stroke: rgba(56,189,248,0.1); stroke-width: 6; }
+.pomo-ring-fill { fill: none; stroke: #38bdf8; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear; filter: drop-shadow(0 0 6px rgba(56,189,248,0.7)); }
+.pomo-preset-btn {
+  padding: 5px 12px; border-radius: 6px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+  background: rgba(56,189,248,0.07); border: 1px solid rgba(56,189,248,0.2);
+  color: #4a8abf; transition: all 0.15s; letter-spacing: 0.5px;
+}
+.pomo-preset-btn:hover { background: rgba(56,189,248,0.15); color: #38bdf8; border-color: rgba(56,189,248,0.5); }
+.pomo-preset-btn.active {
+  background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.6);
+  color: #38bdf8; text-shadow: 0 0 8px rgba(56,189,248,0.5);
+  box-shadow: 0 0 12px rgba(56,189,248,0.15);
+}
+.pomo-custom-input { text-align: center; font-size: 14px !important; }
+.pomo-ring-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+.daily-log-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.log-entry { background: #020c1a; border: 1px solid rgba(56,189,248,0.15); border-radius: 8px; padding: 12px; }
+.log-date { font-family: var(--font-mono); font-size: 9px; color: #2e5a8a; margin-bottom: 6px; }
+.log-stats { display: flex; gap: 16px; }
+.log-stat span { font-family: var(--font-head); font-size: 18px; font-weight: 700; color: #38bdf8; text-shadow: 0 0 10px rgba(56,189,248,0.6); }
+.log-stat p { font-family: var(--font-mono); font-size: 8px; color: #2e5a8a; }
+.energy-bar { height: 4px; background: rgba(56,189,248,0.08); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.energy-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #38bdf8, #00e5ff); box-shadow: 0 0 8px rgba(56,189,248,0.5); }
+
+/* ── NOTIFICATION ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: #020c1a; border: 1px solid rgba(56,189,248,0.6);
+  color: #38bdf8; font-family: var(--font-mono); font-size: 11px;
+  padding: 10px 18px; border-radius: 8px; z-index: 999;
+  opacity: 0; transform: translateY(10px); transition: all 0.3s;
+  box-shadow: 0 0 24px rgba(56,189,248,0.25);
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── UTIL ── */
+.flex { display: flex; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.text-mono { font-family: var(--font-mono); }
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 10px; }
+.badge {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  border-radius: 4px; font-family: var(--font-mono); font-size: 9px; font-weight: 500;
+}
+.badge-cyan { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.5); text-shadow: 0 0 6px rgba(56,189,248,0.4); }
+.badge-emerald { background: rgba(0,229,255,0.12); color: #00e5ff; border: 1px solid rgba(0,229,255,0.45); }
+.badge-violet { background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.45); }
+hr.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.export-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ SIDEBAR -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-tag">◈ JEE 2028</div>
+    <h1>IIT<br>BOMBAY</h1>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">⬡</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="navigate('syllabus')">
+      <span class="nav-icon">◧</span> Syllabus
+    </div>
+    <div class="nav-item" onclick="navigate('tests')">
+      <span class="nav-icon">◈</span> War Room
+    </div>
+    <div class="nav-item" onclick="navigate('analytics')">
+      <span class="nav-icon">◎</span> Analytics
+    </div>
+    <div class="nav-item" onclick="navigate('productivity')">
+      <span class="nav-icon">◷</span> Productivity
+    </div>
+  </nav>
+ 
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════ MAIN -->
+<div id="main">
+  <header class="topbar">
+    <div class="topbar-title" id="topbar-title">⬡ Dashboard</div>
+    <div style="position:relative">
+      <input type="text" id="global-search" placeholder="🔍 Search chapters..." oninput="globalSearch(this.value)">
+      <div class="search-results" id="search-results"></div>
+    </div>
+  </header>
+
+  <div id="content">
+
+    <!-- ══════════════════════ DASHBOARD PANEL -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="section-title">⬡ Dashboard <span class="badge badge-cyan">LIVE</span></div>
+      <div class="dash-grid">
+        <div class="stat-card phy">
+          <div class="stat-label">Physics Readiness</div>
+          <div class="stat-value cyan" id="dash-phy">0%</div>
+          <div class="stat-sub">Chapters mastered</div>
+          <div class="progress-bar"><div class="progress-fill" id="phy-bar" style="width:0%;background:var(--cyan)"></div></div>
+        </div>
+        <div class="stat-card chem">
+          <div class="stat-label">Chemistry Readiness</div>
+          <div class="stat-value emerald" id="dash-chem">0%</div>
+          <div class="stat-sub">Chapters mastered</div>
+          <div class="progress-bar"><div class="progress-fill" id="chem-bar" style="width:0%;background:var(--emerald)"></div></div>
+        </div>
+        <div class="stat-card math">
+          <div class="stat-label">Mathematics Readiness</div>
+          <div class="stat-value violet" id="dash-math">0%</div>
+          <div class="stat-sub">Chapters mastered</div>
+          <div class="progress-bar"><div class="progress-fill" id="math-bar" style="width:0%;background:var(--violet)"></div></div>
+        </div>
+      </div>
+      <div class="dash-charts">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📈 Score Trend</div><span class="badge badge-cyan">MOCK TESTS</span></div>
+          <div class="chart-container" style="height:200px"><canvas id="chart-trend"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🕸 Subject Radar</div></div>
+          <div class="chart-container" style="height:200px"><canvas id="chart-radar"></canvas></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚠ Error Breakdown</div></div>
+          <div class="error-grid">
+            <div class="error-card"><div class="error-num red" id="dash-silly">0</div><div class="text-mono text-sm text-muted" style="margin-top:4px">Silly</div></div>
+            <div class="error-card"><div class="error-num amber" id="dash-concept">0</div><div class="text-mono text-sm text-muted" style="margin-top:4px">Concept</div></div>
+            <div class="error-card"><div class="error-num violet" id="dash-time">0</div><div class="text-mono text-sm text-muted" style="margin-top:4px">Time</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📦 Data Management</div></div>
+          <div class="export-row">
+            <button class="btn btn-primary" onclick="exportBackup()">↑ Export JSON</button>
+            <button class="btn btn-violet" onclick="document.getElementById('import-file').click()">↓ Import Backup</button>
+            <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)">
+          </div>
+          <div style="margin-top:12px; font-family:var(--font-mono); font-size:10px; color:var(--text-muted)">
+            Auto-saved to localStorage on every change. Export regularly to keep a portable backup.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════ SYLLABUS PANEL -->
+    <div class="panel" id="panel-syllabus">
+      <div class="section-title">◧ Syllabus Tracker</div>
+      <div class="subject-tabs">
+        <div class="sub-tab phy active" onclick="switchSubject('physics', this)">⚡ Physics</div>
+        <div class="sub-tab chem" onclick="switchSubject('chemistry', this)">⚗ Chemistry</div>
+        <div class="sub-tab math" onclick="switchSubject('maths', this)">∫ Maths</div>
+      </div>
+      <div id="subject-readiness-bar"></div>
+      <div class="card" style="padding:0">
+        <div class="chapter-row header">
+          <span>Chapter</span><span>Status</span><span>Notes/PYQs</span><span>Stars</span><span>Score</span>
+        </div>
+        <div id="chapter-list"></div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════ TESTS PANEL -->
+    <div class="panel" id="panel-tests">
+      <div class="section-title">◈ War Room — Mock Tests</div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Log New Test</div></div>
+        <div class="test-form">
+          <div class="form-group">
+            <label class="form-label">Test Name / Date</label>
+            <input class="form-input" id="t-name" placeholder="e.g. Allen PT-5 · Jan 15">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total Score (out of 300)</label>
+            <input class="form-input" type="number" id="t-total" placeholder="245">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Physics Score</label>
+            <input class="form-input" type="number" id="t-phy" placeholder="85">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chemistry Score</label>
+            <input class="form-input" type="number" id="t-chem" placeholder="90">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Maths Score</label>
+            <input class="form-input" type="number" id="t-math" placeholder="70">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Overall Accuracy %</label>
+            <input class="form-input" type="number" id="t-acc" placeholder="78">
+          </div>
+        </div>
+        <hr class="divider">
+        <div class="form-label" style="margin-bottom:10px">Error Analysis</div>
+        <div class="error-grid">
+          <div class="form-group">
+            <label class="form-label">🔴 Silly Mistakes</label>
+            <input class="form-input" type="number" id="t-silly" placeholder="3">
+          </div>
+          <div class="form-group">
+            <label class="form-label">🟡 Conceptual Gaps</label>
+            <input class="form-input" type="number" id="t-concept" placeholder="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">🟣 Time Management</label>
+            <input class="form-input" type="number" id="t-time" placeholder="2">
+          </div>
+        </div>
+        <div style="margin-top:14px"><button class="btn btn-primary" onclick="addTest()">+ Log Test</button></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Test History</div></div>
+        <table class="test-log-table">
+          <thead><tr><th>Test</th><th>Total</th><th>Phy</th><th>Chem</th><th>Math</th><th>Acc%</th><th>Silly</th><th>Concept</th><th>Time</th><th></th></tr></thead>
+          <tbody id="test-log-body"></tbody>
+        </table>
+        <div id="no-tests" style="text-align:center;padding:24px;font-family:var(--font-mono);font-size:11px;color:var(--text-muted)">No tests logged yet. Add your first mock above.</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════ ANALYTICS PANEL -->
+    <div class="panel" id="panel-analytics">
+      <div class="section-title">◎ Analytics Deep Dive</div>
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title"> Full Score Trend</div></div>
+          <div class="chart-container" style="height:260px"><canvas id="chart-trend-full"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"> Subject Strength Radar</div></div>
+          <div class="chart-container" style="height:260px"><canvas id="chart-radar-full"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"> Subject Breakdown</div></div>
+          <div class="chart-container" style="height:220px"><canvas id="chart-subject-bar"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🔴 Error Trend</div></div>
+          <div class="chart-container" style="height:220px"><canvas id="chart-error"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════ PRODUCTIVITY PANEL -->
+    <div class="panel" id="panel-productivity">
+      <div class="section-title">◷ Productivity Suite</div>
+      <div class="productivity-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title"> Focus Timer</div></div>
+          <div class="pomodoro-wrap">
+            <div class="pomodoro-mode" id="pomo-mode-label">FOCUS SESSION</div>
+            <div class="pomo-ring">
+              <svg viewBox="0 0 160 160" width="160" height="160">
+                <circle class="pomo-ring-track" cx="80" cy="80" r="70"/>
+                <circle class="pomo-ring-fill" id="pomo-arc" cx="80" cy="80" r="70" stroke-dasharray="439.82" stroke-dashoffset="0"/>
+              </svg>
+              <div class="pomo-ring-text">
+                <div class="pomodoro-display" id="pomo-display">25:00</div>
+              </div>
+            </div>
+            <div class="pomodoro-btns">
+              <button class="btn btn-primary" id="pomo-start-btn" onclick="pomodoro.toggle()">▶ Start</button>
+              <button class="btn btn-danger" onclick="pomodoro.reset()">↺ Reset</button>
+              <button class="btn btn-violet" onclick="pomodoro.switchMode()">⇄ Switch</button>
+            </div>
+            <div style="margin-top:14px;font-family:var(--font-mono);font-size:9px;color:var(--text-muted)">
+              Cycles: <span id="pomo-cycles" style="color:#38bdf8;text-shadow:0 0 8px rgba(56,189,248,0.6)">0</span> completed today
+            </div>
+
+            <!-- PRESET CHIPS -->
+            <div style="margin-top:16px;border-top:1px solid rgba(56,189,248,0.1);padding-top:14px">
+              <div style="font-family:var(--font-mono);font-size:9px;color:#2e5a8a;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">Quick Presets</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center" id="pomo-presets">
+                <button class="pomo-preset-btn active" onclick="pomodoro.applyPreset(25,5,this)" data-f="25" data-b="5">25 / 5</button>
+                <button class="pomo-preset-btn" onclick="pomodoro.applyPreset(45,10,this)" data-f="45" data-b="10">45 / 10</button>
+                <button class="pomo-preset-btn" onclick="pomodoro.applyPreset(50,10,this)" data-f="50" data-b="10">50 / 10</button>
+                <button class="pomo-preset-btn" onclick="pomodoro.applyPreset(90,20,this)" data-f="90" data-b="20">90 / 20</button>
+                <button class="pomo-preset-btn" onclick="pomodoro.applyPreset(15,3,this)" data-f="15" data-b="3">15 / 3</button>
+              </div>
+            </div>
+
+            <!-- CUSTOM DURATION -->
+            <div style="margin-top:14px;border-top:1px solid rgba(56,189,248,0.1);padding-top:14px">
+              <div style="font-family:var(--font-mono);font-size:9px;color:#2e5a8a;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">Custom Duration</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+                <div class="form-group">
+                  <label class="form-label">Focus (min)</label>
+                  <input class="form-input pomo-custom-input" type="number" id="custom-focus" placeholder="25" min="1" max="180" value="25">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Break (min)</label>
+                  <input class="form-input pomo-custom-input" type="number" id="custom-break" placeholder="5" min="1" max="60" value="5">
+                </div>
+              </div>
+              <button class="btn btn-emerald" style="width:100%" onclick="pomodoro.applyCustom()">✓ Apply Custom</button>
+            </div>
+
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📓 Daily Study Log</div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+            <div class="form-group">
+              <label class="form-label">Hours Studied</label>
+              <input class="form-input" type="number" id="log-hours" placeholder="6.5" step="0.5">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Energy Level (1-10)</label>
+              <input class="form-input" type="number" id="log-energy" placeholder="7" min="1" max="10">
+            </div>
+          </div>
+          <button class="btn btn-emerald" onclick="addDailyLog()">+ Log Today</button>
+          <hr class="divider">
+          <div id="daily-log-entries" style="max-height:200px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+const SUBJECTS = {
+  physics: {
+    label: 'Physics', color: 'cyan', accent: '#22d3ee',
+    chapters: ['Mechanics — Kinematics','Mechanics — Laws of Motion','Work, Energy & Power','Rotational Motion','Gravitation','Properties of Matter','Thermodynamics','Kinetic Theory of Gases','Oscillations & Waves','Electrostatics','Current Electricity','Magnetic Effects of Current','Electromagnetic Induction','Alternating Currents','Electromagnetic Waves','Optics — Ray','Optics — Wave','Modern Physics — Dual Nature','Atoms & Nuclei','Semiconductors']
+  },
+  chemistry: {
+    label: 'Chemistry', color: 'emerald', accent: '#34d399',
+    chapters: ['Basic Concepts','Atomic Structure','Chemical Bonding','States of Matter','Thermodynamics','Chemical Equilibrium','Ionic Equilibrium','Redox Reactions','Hydrogen','s-Block Elements','p-Block (Group 13-14)','p-Block (Group 15-18)','d & f-Block','Coordination Compounds','Haloalkanes & Haloarenes','Alcohols, Phenols, Ethers','Aldehydes & Ketones','Carboxylic Acids','Amines','Polymers & Biomolecules']
+  },
+  maths: {
+    label: 'Mathematics', color: 'violet', accent: '#a78bfa',
+    chapters: ['Sets, Relations & Functions','Complex Numbers','Quadratic Equations','Sequences & Series','Permutations & Combinations','Binomial Theorem','Straight Lines','Circles','Conic Sections','Trigonometric Functions','Inverse Trigonometry','Limits & Continuity','Differentiation','Applications of Derivatives','Integration','Differential Equations','Vectors','3D Geometry','Matrices & Determinants','Probability & Statistics']
+  }
+};
+
+const JEE_DATE = new Date('2026-04-13T09:00:00');
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let state = {
+  chapters: { physics: {}, chemistry: {}, maths: {} },
+  tests: [],
+  dailyLog: [],
+  pomodoroCycles: 0,
+  currentSubject: 'physics'
+};
+
+const save = () => localStorage.setItem('jcc_v2', JSON.stringify(state));
+const load = () => {
+  const d = localStorage.getItem('jcc_v2');
+  if (d) state = { ...state, ...JSON.parse(d) };
+};
+
+const initChapters = () => {
+  Object.keys(SUBJECTS).forEach(sub => {
+    SUBJECTS[sub].chapters.forEach(ch => {
+      if (!state.chapters[sub][ch]) {
+        state.chapters[sub][ch] = { status: 'not_started', notes: false, pyqs: false, stars: 0 };
+      }
+    });
+  });
+};
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+const pageNames = { dashboard: '⬡ Dashboard', syllabus: '◧ Syllabus', tests: '◈ War Room', analytics: '◎ Analytics', productivity: '◷ Productivity' };
+
+function navigate(page) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`panel-${page}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => { if (n.textContent.toLowerCase().includes(page.split('-')[0].substring(1))) n.classList.add('active'); });
+  // fix nav active by index
+  const navItems = document.querySelectorAll('.nav-item');
+  const pages = ['dashboard','syllabus','tests','analytics','productivity'];
+  navItems.forEach((el,i) => { el.classList.toggle('active', pages[i] === page); });
+  document.getElementById('topbar-title').textContent = pageNames[page];
+  if (page === 'analytics') renderAnalyticsCharts();
+  if (page === 'dashboard') renderDashboardCharts();
+  document.getElementById('search-results').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// READINESS SCORE LOGIC
+// ═══════════════════════════════════════════════════════════════
+function calcReadiness(ch) {
+  const statusScore = { not_started: 0, in_progress: 1, mastered: 3 }[ch.status] || 0;
+  const pyqScore = ch.pyqs ? 2 : 0;
+  const starScore = ch.stars;
+  const total = statusScore + pyqScore + starScore; // max = 3+2+3 = 8
+  return Math.round((total / 8) * 100);
+}
+
+function subjectReadiness(sub) {
+  const chapters = Object.values(state.chapters[sub] || {});
+  if (!chapters.length) return 0;
+  const total = chapters.reduce((a, ch) => a + calcReadiness(ch), 0);
+  return Math.round(total / chapters.length);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SYLLABUS RENDER
+// ═══════════════════════════════════════════════════════════════
+let currentSubTab = 'phy';
+
+function switchSubject(sub, el) {
+  state.currentSubject = sub;
+  document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderChapterList(sub);
+}
+
+function renderChapterList(sub) {
+  const list = document.getElementById('chapter-list');
+  const acc = SUBJECTS[sub].accent;
+  const r = subjectReadiness(sub);
+
+  document.getElementById('subject-readiness-bar').innerHTML = `
+    <div class="subject-readiness">
+      <div>
+        <div class="sr-label">${SUBJECTS[sub].label} Readiness Score</div>
+        <div class="sr-score" style="color:${acc}">${r}%</div>
+      </div>
+      <div style="flex:1">
+        <div class="progress-bar" style="height:6px">
+          <div class="progress-fill" style="width:${r}%;background:${acc}"></div>
+        </div>
+      </div>
+    </div>`;
+
+  list.innerHTML = SUBJECTS[sub].chapters.map(ch => {
+    const d = state.chapters[sub][ch];
+    const rs = calcReadiness(d);
+    const rsClass = rs >= 70 ? 'rs-high' : rs >= 40 ? 'rs-mid' : 'rs-low';
+    const stars = [0,1,2,3].filter(s => s > 0).map(s =>
+      `<span class="star ${d.stars >= s ? 'on' : ''}" onclick="setStar('${sub}','${ch.replace(/'/g,"\\'")}',${s})">★</span>`
+    ).join('');
+    return `<div class="chapter-row">
+      <span class="ch-name">${ch}</span>
+      <select class="status-sel ${d.status === 'mastered' ? 'mastered' : d.status === 'in_progress' ? 'inprogress' : ''}"
+        onchange="setStatus('${sub}','${ch.replace(/'/g,"\\'")}',this.value); this.className='status-sel '+(this.value==='mastered'?'mastered':this.value==='in_progress'?'inprogress':'')">
+        <option value="not_started" ${d.status==='not_started'?'selected':''}>Not Started</option>
+        <option value="in_progress" ${d.status==='in_progress'?'selected':''}>In Progress</option>
+        <option value="mastered" ${d.status==='mastered'?'selected':''}>Mastered</option>
+      </select>
+      <div class="chk-wrap">
+        <label class="chk-label" title="Notes"><input type="checkbox" ${d.notes?'checked':''} onchange="setCheck('${sub}','${ch.replace(/'/g,"\\'")}','notes',this.checked)">N</label>
+        <label class="chk-label" title="PYQs"><input type="checkbox" ${d.pyqs?'checked':''} onchange="setCheck('${sub}','${ch.replace(/'/g,"\\'")}','pyqs',this.checked)">P</label>
+      </div>
+      <div class="stars">${stars}</div>
+      <div class="readiness-score ${rsClass}">${rs}%</div>
+    </div>`;
+  }).join('');
+}
+
+function setStatus(sub, ch, val) {
+  state.chapters[sub][ch].status = val;
+  save(); updateDashStats();
+}
+function setCheck(sub, ch, field, val) {
+  state.chapters[sub][ch][field] = val;
+  save(); updateDashStats();
+}
+function setStar(sub, ch, val) {
+  state.chapters[sub][ch].stars = val;
+  save(); renderChapterList(sub); updateDashStats();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TEST LOGGING
+// ═══════════════════════════════════════════════════════════════
+function addTest() {
+  const name = document.getElementById('t-name').value.trim() || `Test ${state.tests.length + 1}`;
+  const total = +document.getElementById('t-total').value || 0;
+  const phy = +document.getElementById('t-phy').value || 0;
+  const chem = +document.getElementById('t-chem').value || 0;
+  const math = +document.getElementById('t-math').value || 0;
+  const acc = +document.getElementById('t-acc').value || 0;
+  const silly = +document.getElementById('t-silly').value || 0;
+  const concept = +document.getElementById('t-concept').value || 0;
+  const time = +document.getElementById('t-time').value || 0;
+  state.tests.push({ name, total, phy, chem, math, acc, silly, concept, time, date: new Date().toLocaleDateString() });
+  save(); renderTestLog(); updateDashStats(); showToast('Test logged! 🎯');
+  ['t-name','t-total','t-phy','t-chem','t-math','t-acc','t-silly','t-concept','t-time'].forEach(id => document.getElementById(id).value = '');
+}
+
+function removeTest(i) {
+  state.tests.splice(i, 1);
+  save(); renderTestLog(); updateDashStats();
+}
+
+function renderTestLog() {
+  const body = document.getElementById('test-log-body');
+  const noTests = document.getElementById('no-tests');
+  noTests.style.display = state.tests.length ? 'none' : 'block';
+  body.innerHTML = state.tests.map((t, i) => `
+    <tr>
+      <td>${t.name}<br><span style="color:var(--text-muted);font-size:9px">${t.date}</span></td>
+      <td><span class="score-badge">${t.total}</span></td>
+      <td style="color:var(--cyan)">${t.phy}</td>
+      <td style="color:var(--emerald)">${t.chem}</td>
+      <td style="color:var(--violet)">${t.math}</td>
+      <td>${t.acc}%</td>
+      <td style="color:var(--red)">${t.silly}</td>
+      <td style="color:var(--amber)">${t.concept}</td>
+      <td style="color:var(--violet)">${t.time}</td>
+      <td><span style="cursor:pointer;color:var(--text-muted);font-size:12px" onclick="removeTest(${i})">✕</span></td>
+    </tr>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════════════════════
+const chartDefaults = () => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 10 } } } },
+  scales: {
+    x: { ticks: { color: '#2e5a8a', font: { family: 'JetBrains Mono', size: 9 } }, grid: { color: 'rgba(56,189,248,0.06)' }, border: { color: 'rgba(56,189,248,0.1)' } },
+    y: { ticks: { color: '#2e5a8a', font: { family: 'JetBrains Mono', size: 9 } }, grid: { color: 'rgba(56,189,248,0.06)' }, border: { color: 'rgba(56,189,248,0.1)' } }
+  }
+});
+
+let charts = {};
+
+function destroyChart(key) { if (charts[key]) { charts[key].destroy(); delete charts[key]; } }
+
+function mkTrendData() {
+  const labels = state.tests.map(t => t.name.slice(0, 10));
+  const scores = state.tests.map(t => t.total);
+  return { labels, scores };
+}
+
+function renderDashboardCharts() {
+  const { labels, scores } = mkTrendData();
+  destroyChart('trend');
+  charts.trend = new Chart(document.getElementById('chart-trend'), {
+    type: 'line',
+    data: {
+      labels: labels.length ? labels : ['No Data'],
+      datasets: [{ label: 'Score', data: scores.length ? scores : [0], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', tension: 0.4, pointBackgroundColor: '#38bdf8', pointRadius: 4, borderWidth: 2, fill: true }]
+    },
+    options: { ...chartDefaults(), plugins: { legend: { display: false } } }
+  });
+  const avgPhy = state.tests.length ? Math.round(state.tests.reduce((a,t)=>a+t.phy,0)/state.tests.length) : 0;
+  const avgChem = state.tests.length ? Math.round(state.tests.reduce((a,t)=>a+t.chem,0)/state.tests.length) : 0;
+  const avgMath = state.tests.length ? Math.round(state.tests.reduce((a,t)=>a+t.math,0)/state.tests.length) : 0;
+  destroyChart('radar');
+  charts.radar = new Chart(document.getElementById('chart-radar'), {
+    type: 'radar',
+    data: {
+      labels: ['Physics','Chemistry','Maths'],
+      datasets: [{ label: 'Avg Score', data: [avgPhy, avgChem, avgMath], borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.15)', pointBackgroundColor: '#60a5fa', borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { r: { ticks: { color: '#2e5a8a', font: { family: 'JetBrains Mono', size: 9 }, backdropColor: 'transparent' }, grid: { color: 'rgba(56,189,248,0.1)' }, pointLabels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 9 } }, angleLines: { color: 'rgba(56,189,248,0.1)' } } } }
+  });
+}
+
+function renderAnalyticsCharts() {
+  const { labels, scores } = mkTrendData();
+  destroyChart('trend-full');
+  charts['trend-full'] = new Chart(document.getElementById('chart-trend-full'), {
+    type: 'line',
+    data: {
+      labels: labels.length ? labels : ['No Data'],
+      datasets: [{ label: 'Total Score', data: scores.length ? scores : [0], borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.1)', tension: 0.4, pointBackgroundColor: '#38bdf8', pointRadius: 5, borderWidth: 2, fill: true }]
+    },
+    options: { ...chartDefaults(), plugins: { legend: { labels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 9 } } } } }
+  });
+  const avgPhy = state.tests.length ? Math.round(state.tests.reduce((a,t)=>a+t.phy,0)/state.tests.length) : 0;
+  const avgChem = state.tests.length ? Math.round(state.tests.reduce((a,t)=>a+t.chem,0)/state.tests.length) : 0;
+  const avgMath = state.tests.length ? Math.round(state.tests.reduce((a,t)=>a+t.math,0)/state.tests.length) : 0;
+  destroyChart('radar-full');
+  charts['radar-full'] = new Chart(document.getElementById('chart-radar-full'), {
+    type: 'radar',
+    data: {
+      labels: ['Physics','Chemistry','Maths'],
+      datasets: [{ label: 'Avg Score', data: [avgPhy, avgChem, avgMath], borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,0.15)', pointBackgroundColor: '#60a5fa', pointRadius: 5, borderWidth: 2 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 9 } } } }, scales: { r: { ticks: { color: '#2e5a8a', font: { family: 'JetBrains Mono', size: 9 }, backdropColor: 'transparent' }, grid: { color: 'rgba(56,189,248,0.1)' }, pointLabels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 10 } }, angleLines: { color: 'rgba(56,189,248,0.1)' } } } }
+  });
+  destroyChart('subject-bar');
+  charts['subject-bar'] = new Chart(document.getElementById('chart-subject-bar'), {
+    type: 'bar',
+    data: {
+      labels: labels.length ? labels : ['No Data'],
+      datasets: [
+        { label: 'Physics', data: state.tests.map(t=>t.phy), backgroundColor: 'rgba(56,189,248,0.5)', borderColor: '#38bdf8', borderWidth: 1 },
+        { label: 'Chemistry', data: state.tests.map(t=>t.chem), backgroundColor: 'rgba(0,229,255,0.4)', borderColor: '#00e5ff', borderWidth: 1 },
+        { label: 'Maths', data: state.tests.map(t=>t.math), backgroundColor: 'rgba(96,165,250,0.5)', borderColor: '#60a5fa', borderWidth: 1 }
+      ]
+    },
+    options: { ...chartDefaults(), plugins: { legend: { labels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 9 } } } } }
+  });
+  destroyChart('error');
+  charts.error = new Chart(document.getElementById('chart-error'), {
+    type: 'line',
+    data: {
+      labels: labels.length ? labels : ['No Data'],
+      datasets: [
+        { label: 'Silly', data: state.tests.map(t=>t.silly), borderColor: '#ff6b6b', tension: 0.4, pointRadius: 4, pointBackgroundColor: '#ff6b6b', borderWidth: 2 },
+        { label: 'Concept', data: state.tests.map(t=>t.concept), borderColor: '#facc15', tension: 0.4, pointRadius: 4, pointBackgroundColor: '#facc15', borderWidth: 2 },
+        { label: 'Time', data: state.tests.map(t=>t.time), borderColor: '#60a5fa', tension: 0.4, pointRadius: 4, pointBackgroundColor: '#60a5fa', borderWidth: 2 }
+      ]
+    },
+    options: { ...chartDefaults(), plugins: { legend: { labels: { color: '#7ab8f5', font: { family: 'JetBrains Mono', size: 9 } } } } }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD STATS
+// ═══════════════════════════════════════════════════════════════
+function updateDashStats() {
+  const phyR = subjectReadiness('physics');
+  const chemR = subjectReadiness('chemistry');
+  const mathR = subjectReadiness('maths');
+  document.getElementById('dash-phy').textContent = phyR + '%';
+  document.getElementById('dash-chem').textContent = chemR + '%';
+  document.getElementById('dash-math').textContent = mathR + '%';
+  document.getElementById('phy-bar').style.width = phyR + '%';
+  document.getElementById('chem-bar').style.width = chemR + '%';
+  document.getElementById('math-bar').style.width = mathR + '%';
+  const totSilly = state.tests.reduce((a,t)=>a+t.silly,0);
+  const totConcept = state.tests.reduce((a,t)=>a+t.concept,0);
+  const totTime = state.tests.reduce((a,t)=>a+t.time,0);
+  document.getElementById('dash-silly').textContent = totSilly;
+  document.getElementById('dash-concept').textContent = totConcept;
+  document.getElementById('dash-time').textContent = totTime;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COUNTDOWN
+// ═══════════════════════════════════════════════════════════════
+function updateCountdown() {
+  const now = new Date();
+  const diff = JEE_DATE - now;
+  if (diff <= 0) { document.getElementById('cd-days').textContent = '0'; document.getElementById('cd-hours').textContent = '0'; return; }
+  const days = Math.floor(diff / (1000*60*60*24));
+  const hours = Math.floor((diff % (1000*60*60*24)) / (1000*60*60));
+  document.getElementById('cd-days').textContent = days;
+  document.getElementById('cd-hours').textContent = hours;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// POMODORO
+// ═══════════════════════════════════════════════════════════════
+const pomodoro = (() => {
+  let running = false, mode = 'focus', interval = null;
+  let focusMins = 25, breakMins = 5;
+  let timeLeft = focusMins * 60, totalTime = focusMins * 60;
+  const CIRCUMFERENCE = 2 * Math.PI * 70;
+
+  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+  const render = () => {
+    document.getElementById('pomo-display').textContent = fmt(timeLeft);
+    const pct = timeLeft / totalTime;
+    const offset = CIRCUMFERENCE * (1 - pct);
+    const arc = document.getElementById('pomo-arc');
+    arc.style.strokeDashoffset = offset;
+    arc.style.stroke = mode === 'focus' ? '#38bdf8' : '#00e5ff';
+    arc.style.filter = mode === 'focus'
+      ? 'drop-shadow(0 0 6px rgba(56,189,248,0.8))'
+      : 'drop-shadow(0 0 6px rgba(0,229,255,0.8))';
+    document.getElementById('pomo-mode-label').textContent = mode === 'focus'
+      ? `FOCUS — ${focusMins} MIN`
+      : `BREAK — ${breakMins} MIN`;
+    document.getElementById('pomo-start-btn').textContent = running ? '⏸ Pause' : '▶ Start';
+    document.getElementById('pomo-start-btn').style.color = running ? '#facc15' : '#38bdf8';
+  };
+
+  const beep = (isBreakEnd) => {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = isBreakEnd ? [440, 550, 660] : [880, 880, 1100];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + i * 0.22;
+        gain.gain.setValueAtTime(0.28, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.start(t); osc.stop(t + 0.25);
+      });
+    } catch(e) {}
+  };
+
+  const stopTimer = () => { clearInterval(interval); interval = null; running = false; };
+
+  const syncInputs = () => {
+    const fi = document.getElementById('custom-focus');
+    const bi = document.getElementById('custom-break');
+    if (fi) fi.value = focusMins;
+    if (bi) bi.value = breakMins;
+  };
+
+  return {
+    toggle() {
+      if (running) { stopTimer(); render(); return; }
+      running = true;
+      interval = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          stopTimer();
+          beep(mode === 'break');
+          if (mode === 'focus') {
+            state.pomodoroCycles++;
+            save();
+            document.getElementById('pomo-cycles').textContent = state.pomodoroCycles;
+            showToast(`Focus done!  ${breakMins}m break starting.`);
+            mode = 'break';
+            timeLeft = totalTime = breakMins * 60;
+          } else {
+            showToast('Break over!  Back to focus.');
+            mode = 'focus';
+            timeLeft = totalTime = focusMins * 60;
+          }
+        }
+        render();
+      }, 1000);
+      render();
+    },
+
+    reset() {
+      stopTimer();
+      timeLeft = totalTime = mode === 'focus' ? focusMins * 60 : breakMins * 60;
+      render();
+    },
+
+    switchMode() {
+      stopTimer();
+      mode = mode === 'focus' ? 'break' : 'focus';
+      timeLeft = totalTime = mode === 'focus' ? focusMins * 60 : breakMins * 60;
+      render();
+    },
+
+    applyPreset(f, b, el) {
+      stopTimer();
+      focusMins = f; breakMins = b;
+      mode = 'focus';
+      timeLeft = totalTime = focusMins * 60;
+      syncInputs();
+      document.querySelectorAll('.pomo-preset-btn').forEach(btn => btn.classList.remove('active'));
+      el.classList.add('active');
+      render();
+      showToast(`Timer set: ${f}m focus / ${b}m break`);
+    },
+
+    applyCustom() {
+      const f = parseInt(document.getElementById('custom-focus').value) || 25;
+      const b = parseInt(document.getElementById('custom-break').value) || 5;
+      const cf = Math.min(180, Math.max(1, f));
+      const cb = Math.min(60, Math.max(1, b));
+      stopTimer();
+      focusMins = cf; breakMins = cb;
+      mode = 'focus';
+      timeLeft = totalTime = focusMins * 60;
+      document.querySelectorAll('.pomo-preset-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('custom-focus').value = cf;
+      document.getElementById('custom-break').value = cb;
+      render();
+      showToast(`Custom timer: ${cf}m focus / ${cb}m break ✓`);
+    },
+
+    init() {
+      document.getElementById('pomo-arc').style.strokeDasharray = CIRCUMFERENCE;
+      document.getElementById('pomo-cycles').textContent = state.pomodoroCycles || 0;
+      syncInputs();
+      render();
+    }
+  };
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// DAILY LOG
+// ═══════════════════════════════════════════════════════════════
+function addDailyLog() {
+  const hours = +document.getElementById('log-hours').value || 0;
+  const energy = Math.min(10, Math.max(1, +document.getElementById('log-energy').value || 5));
+  if (!hours) { showToast('Enter hours studied'); return; }
+  const today = new Date().toLocaleDateString();
+  const existing = state.dailyLog.findIndex(l => l.date === today);
+  if (existing >= 0) state.dailyLog[existing] = { date: today, hours, energy };
+  else state.dailyLog.unshift({ date: today, hours, energy });
+  state.dailyLog = state.dailyLog.slice(0, 30);
+  save(); renderDailyLog(); showToast('Day logged! ');
+  document.getElementById('log-hours').value = '';
+  document.getElementById('log-energy').value = '';
+}
+
+function renderDailyLog() {
+  const el = document.getElementById('daily-log-entries');
+  if (!state.dailyLog.length) { el.innerHTML = '<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);text-align:center;padding:16px">No entries yet.</div>'; return; }
+  el.innerHTML = state.dailyLog.slice(0, 7).map(l => `
+    <div class="log-entry">
+      <div class="log-date">${l.date}</div>
+      <div class="log-stats">
+        <div class="log-stat"><span>${l.hours}h</span><p>studied</p></div>
+        <div class="log-stat"><span style="color:var(--emerald)">${l.energy}/10</span><p>energy</p></div>
+      </div>
+      <div class="energy-bar"><div class="energy-fill" style="width:${l.energy*10}%"></div></div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GLOBAL SEARCH
+// ═══════════════════════════════════════════════════════════════
+function globalSearch(q) {
+  const box = document.getElementById('search-results');
+  if (!q.trim()) { box.style.display = 'none'; return; }
+  const results = [];
+  Object.keys(SUBJECTS).forEach(sub => {
+    SUBJECTS[sub].chapters.filter(ch => ch.toLowerCase().includes(q.toLowerCase())).forEach(ch => {
+      results.push({ ch, sub, label: SUBJECTS[sub].label });
+    });
+  });
+  if (!results.length) { box.innerHTML = '<div class="search-result-item">No results found.</div>'; box.style.display = 'block'; return; }
+  box.innerHTML = results.map(r => `
+    <div class="search-result-item" onclick="goToChapter('${r.sub}','${r.ch.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">
+      ${r.ch}
+      <div class="sri-sub">${r.label} · Score: ${calcReadiness(state.chapters[r.sub][r.ch] || {})}%</div>
+    </div>`).join('');
+  box.style.display = 'block';
+}
+
+function goToChapter(sub, ch) {
+  navigate('syllabus');
+  document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  const tabs = { physics: 0, chemistry: 1, maths: 2 };
+  document.querySelectorAll('.sub-tab')[tabs[sub]].classList.add('active');
+  switchSubject(sub, document.querySelectorAll('.sub-tab')[tabs[sub]]);
+  document.getElementById('global-search').value = '';
+  document.getElementById('search-results').style.display = 'none';
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#global-search') && !e.target.closest('#search-results'))
+    document.getElementById('search-results').style.display = 'none';
+});
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════════════
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `jcc-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Backup exported! 📦');
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      state = { ...state, ...data };
+      save(); initAll(); showToast('Backup imported! ✅');
+    } catch { showToast('Invalid backup file ❌'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+function initAll() {
+  initChapters();
+  renderChapterList(state.currentSubject || 'physics');
+  const tabs = { physics: 0, chemistry: 1, maths: 2 };
+  document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sub-tab')[tabs[state.currentSubject || 'physics']].classList.add('active');
+  renderTestLog();
+  renderDailyLog();
+  updateDashStats();
+  renderDashboardCharts();
+  pomodoro.init();
+  document.getElementById('pomo-cycles').textContent = state.pomodoroCycles || 0;
+}
+
+load();
+initAll();
+updateCountdown();
+setInterval(updateCountdown, 60000);
+</script>
+</body>
+</html>
